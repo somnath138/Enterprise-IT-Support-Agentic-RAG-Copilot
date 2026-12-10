@@ -1,14 +1,26 @@
+# Files listed here are NOT sent to Docker during `docker build`,
+# so `COPY . .` in the Dockerfile skips them.
+
+# Secrets: never bake API keys into the image.
+# Pass them at runtime instead: docker run --env-file .env ...
 .env
-.git
-.gitignore
-.vscode
-__pycache__
+
+# Local virtual environment (several GB). The image installs its own
+# packages from requirements.txt.
+.venv/
+venv/
+__pycache__/
 *.pyc
-*.pyo
-*.pyd
-venv
-.venv
-env
-.pytest_cache
-tests
-*.log
+
+# Git and editor files
+.git/
+.vscode/
+
+# Runtime data created by the running app
+uploads/
+data/audit.db
+
+# Notebooks and docs, not needed to run the app
+Agentic-RAG-demo/
+docs/
+steps.md

@@ -5,6 +5,8 @@ from app.rag.vectorstore import add_documents
 
 settings = get_settings()
 
+# provide sample kb directory folder
+# for loading all files which are available in the sample_kb
 folder = Path(settings.sample_kb_dir)
 files = [p for p in folder.iterdir() if p.is_file()]
 

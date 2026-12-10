@@ -1,6 +1,7 @@
 import time
 from pinecone import Pinecone , ServerlessSpec
-from langchain_openai import OpenAIEmbeddings
+# from langchain_openai import OpenAIEmbeddings
+from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_pinecone import PineconeVectorStore
 from app.core.config import get_settings
 
@@ -43,16 +44,11 @@ def get_embedding_dimension(model_name: str | None = None) -> int:
     )
 
 
-
+# local HuggingFace embeddings: runs on this machine, no API key needed
 def get_embeddings():
     global _embeddings
     if _embeddings is None:
-        if not settings.openai_api_key:
-            raise RuntimeError("OPENAI_API_KEY is missing")
-        _embeddings = OpenAIEmbeddings(
-            model=settings.embedding_model,
-            api_key=settings.openai_api_key,
-        )
+        _embeddings = HuggingFaceEmbeddings(model_name=settings.embedding_model)
     return _embeddings
 
 
@@ -66,17 +62,22 @@ def ensure_index():
     pc = Pinecone(api_key=settings.pinecone_api_key)
     names = [x["name"] for x in pc.list_indexes()]
 
+ # if pinecone index name is  available in the names in that case 
     if settings.pinecone_index_name in names:
         index_info = pc.describe_index(settings.pinecone_index_name)
+        # try to read obj.dimension
         current_dimension = getattr(index_info, "dimension", None)
+        # They're the second attempt at reading the index's dimension, a fallback in case the first attempt on line 72 didn't find it
         if current_dimension is None and isinstance(index_info, dict):
             current_dimension = index_info.get("dimension")
-
+        # if matches it in that case 
+        # if dimensions are available if current_dimension != desired_dimension this return false in that case mean that its wrong so delete it 
         if current_dimension is not None and current_dimension != desired_dimension:
             pc.delete_index(name=settings.pinecone_index_name)
             while settings.pinecone_index_name in [x["name"] for x in pc.list_indexes()]:
                 time.sleep(1)
 
+    # if pinecone index name is not available in the names in that case create index in pinecone
     if settings.pinecone_index_name not in [x["name"] for x in pc.list_indexes()]:
         pc.create_index(
             name=settings.pinecone_index_name,
@@ -86,7 +87,7 @@ def ensure_index():
         )
         while not pc.describe_index(settings.pinecone_index_name).status["ready"]:
             time.sleep(1)
-
+# It returns an Index object: a connection to that index that you can use to read and write vectors
     return pc.Index(settings.pinecone_index_name)
 
 
